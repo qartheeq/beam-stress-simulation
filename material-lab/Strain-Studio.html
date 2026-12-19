@@ -1,0 +1,956 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Explore how the shape of an opening changes a plate's stress, displacement and first yield load. A self-contained interactive finite element lab.">
+<title>Strain Studio · Material stress lab</title>
+<style>*{box-sizing:border-box}
+:root{--ink:#121c2f;--muted:#536178;--line:#dce2eb;--blue:#2755db;--wash:#eff4ff}
+[hidden]{display:none!important}
+body{margin:0;background:#f1f4f8;color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer;font-weight:600}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;background:none;border-radius:8px;padding:0 10px;height:38px;white-space:nowrap}
+button:hover{background:#e8eef7}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,canvas:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #5cb3ff;outline-offset:1px}
+i,i svg{display:inline-block;flex:none;width:17px;height:17px}
+a{color:var(--blue)}
+.wrap{width:min(94%,1500px);margin:0 auto}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar,.brand,nav,.between,.tools,.dock,.run,.box,#shapes{display:flex;align-items:center}
+.bar{height:76px;gap:18px}
+.brand{gap:10px;font-weight:760;letter-spacing:-1px;font-size:22px}
+nav{align-self:stretch;gap:25px;margin-left:36px;margin-right:auto}
+nav button{color:var(--muted);height:100%;border-radius:0;position:relative;padding:0}
+nav button:hover{background:none;color:var(--blue)}
+nav [aria-current]{color:var(--blue)}
+nav [aria-current]::after{content:"";height:3px;border-radius:2px;position:absolute;bottom:-1px;background:currentColor;left:0;right:0}
+#count{background:#edf2f8;padding:1px 6px;border-radius:5px;font-size:12px}
+.primary{color:white;background:var(--blue);height:42px;padding:0 19px;box-shadow:0 2px 4px #0b398312}
+.primary:hover{background:#173fb4}
+main{padding:24px 0}
+#studio{display:grid;gap:20px 22px;grid-template-columns:clamp(308px,24vw,344px) minmax(0,1fr)}
+.card{background:white;border:1px solid var(--line);box-shadow:0 2px 5px #172a4b05;border-radius:16px}
+aside{padding:21px 22px;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+h1,h2,p{margin:0}
+h1,.tableCard h2{font-size:19px;letter-spacing:-.6px}
+h2,label,output,.box{font-size:14px;font-weight:610}
+h2,label{letter-spacing:-.2px}
+.between,.tools{justify-content:space-between}
+#reset{color:#374359;font-size:13px;padding:0 4px;height:28px}
+#reset i,#reset svg,#jump i,#jump svg{width:14px;height:14px}
+aside>label,#caseTitle,.force{margin-top:11px}
+.select{position:relative}
+select{appearance:none;width:100%;background:transparent;border-radius:9px;padding:0 32px 0 44px;height:45px;border:1px solid #d3dae3}
+.select::after{content:"";width:6px;height:6px;position:absolute;top:43%;right:14px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);pointer-events:none}
+.metal::before,.field::before,.metalDot{content:"";display:inline-block;width:22px;height:22px;border-radius:50%;background:var(--finish,linear-gradient(130deg,#62748d,#fff 35%,#394961 61%,#fff));box-shadow:inset 0 0 4px #38415a44,0 1px 3px #21304c33}
+.metal::before,.field::before{position:absolute;top:50%;left:12px;transform:translateY(-50%);pointer-events:none}
+.specs,small,footer{font-size:12.5px;color:var(--muted)}
+.specs b{color:#283348;font-weight:580;margin-left:3px}
+#cases{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#cases button,#shapes button,.border{border-color:#d5dce5;color:#38465b}
+#cases button{height:40px}
+#cases button[aria-pressed=true],#shapes button[aria-pressed=true]{color:#1643b6;background:var(--wash);border-color:var(--blue);box-shadow:inset 0 0 1px var(--blue)}
+.box,output,#jump,footer button{color:#1848bc}
+.box{border-radius:6px;background:var(--wash);height:30px;gap:4px;padding-right:8px}
+#number{width:88px;border:0;background:none;text-align:right;appearance:textfield;padding:3px}
+#number::-webkit-inner-spin-button,#number::-webkit-outer-spin-button{appearance:none}
+input[type=range]{appearance:none;height:21px;width:100%;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(to right,var(--blue) var(--pos),#dee4ed var(--pos))}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:#fff;border:4px solid var(--blue);width:17px;height:17px;margin-top:-6px;border-radius:50%}
+input[type=range]::-moz-range-track{height:5px;border-radius:5px;background:linear-gradient(to right,var(--blue) var(--pos),#dee4ed var(--pos))}
+input[type=range]::-moz-range-thumb{background:white;border:4px solid var(--blue);width:10px;height:10px;border-radius:50%}
+hr{border:none;border-top:1px solid #e6e9ef;width:100%;margin:10px 0 6px}
+#shapes{gap:6px}
+#shapes button{height:32px;width:38px;padding:0;border-radius:7px}
+#shapes i,#shapes svg{width:22px;height:22px}
+.length{margin-top:6px}
+.run{gap:9px;margin-top:10px}
+.run .primary{flex:1}
+#save{height:42px;width:44px}
+.right{min-width:0;display:grid;grid-template-rows:minmax(482px,1fr) auto;gap:16px}
+#stage{min-width:0;min-height:clamp(482px,36vw,635px);position:relative;overflow:hidden;isolation:isolate;border-radius:16px;color:white;background:radial-gradient(ellipse at 60% 36%,#23354f,#141f31 96%)}
+#stage::before{content:"";position:absolute;inset:-90%;transform:rotate(-22deg) skew(11deg);background-image:linear-gradient(#9bbce10b 1px,transparent 1px),linear-gradient(90deg,#9bbce10b 1px,transparent 1px);background-size:32px 22px;pointer-events:none}
+#stage.big{position:fixed;inset:0;z-index:9;border-radius:0;min-height:0}
+#plot{display:block;position:absolute;inset:0;touch-action:none;cursor:grab;width:100%;height:100%;outline-offset:-4px}
+#plot:active{cursor:grabbing}
+.tools{position:absolute;top:18px;left:18px;right:18px;pointer-events:none}
+.tools>*,.amp{pointer-events:auto;border-radius:10px;background:#121d30d9;border:1px solid #ffffff32;backdrop-filter:blur(8px)}
+#stage select{border:0;color:#f7fbff;height:39px;font-size:13.5px}
+#stage option{color:#fff;background:#1e2a40}
+.field::before{width:16px;height:16px;border-radius:4px;background:linear-gradient(145deg,#ed3d4a 18%,#ffdf41,#2cdbba,#247af4 85%)}
+#stage .field select{padding-left:37px}
+.dock{padding:3px;gap:2px}
+.dock button{height:33px;width:34px;padding:0;color:#e2edff}
+.dock button[aria-pressed=true],.dock button:hover{color:#deeeff;background:#35547e}
+#legend,.amp{position:absolute;bottom:20px}
+#legend{left:20px;width:min(268px,40%);font-size:12px;text-shadow:0 1px 3px #000;pointer-events:none}
+#keyMax{color:#ffcfcb}
+#spectrum{height:8px;margin:8px 0 6px;border-radius:4px}
+.amp{right:92px}
+#stage .amp select{height:36px;padding-left:12px}
+#story{position:absolute;left:17px;bottom:16px;right:17px;background:#0b1428e8;border:1px solid #8db6f74a;border-radius:10px;padding:11px 16px;font-weight:530;overflow:hidden}
+#story small{color:#8ac9ff;font-weight:700;margin-right:11px}
+#progress{position:absolute;left:0;bottom:0;height:3px;background:#5eb0ff}
+#stage.playing :is(.amp,#legend){display:none}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:21px 0;color:var(--muted);font-size:13px;font-weight:550}
+.stats>div{padding:0 clamp(12px,1.45vw,24px)}
+.stats>div+div{border-left:1px solid var(--line)}
+strong{color:var(--ink);display:block;letter-spacing:-.85px;font-size:clamp(22px,2vw,32px);line-height:1.25;margin:5px 0;white-space:nowrap}
+em{font-weight:500;font-style:normal;color:#51617a;letter-spacing:0;font-size:13px}
+#grade{display:inline-block;padding:2px 7px;background:#e2f7ed;color:#0b694e;border-radius:5px;font-weight:650}
+#grade.warn{background:#fff1d6;color:#815016}
+#grade.over{background:#ffe3e3;color:#ac2431}
+#jump,footer button{height:auto;font-size:12.5px;padding:0;gap:4px}
+.tableCard{grid-column:1/-1;min-width:0;padding:23px}
+p{color:var(--muted);font-size:13px;margin-top:5px}
+.scroll{overflow:auto;margin-top:19px}
+table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap}
+td,th{padding:13px 16px;border-bottom:1px solid #e9edf3}
+th{font-size:12px;background:#f5f7fb;color:#556279}
+td:first-child,th:first-child,td:last-child,th:last-child{text-align:left}
+tr.active{background:#f1f6ff;color:#1e48b4}
+td button{padding:0;height:28px}
+.metalDot{width:18px;height:18px}
+.meter{display:inline-block;margin-right:12px;vertical-align:middle;width:clamp(55px,9vw,150px);height:7px;border-radius:6px;overflow:hidden;background:#dfe6f0}
+.meter span{display:block;height:100%;border-radius:6px}
+footer{text-align:center;padding:20px 6px}
+dialog{color:var(--ink);border:0;border-radius:16px;padding:26px;width:min(600px,94vw);max-height:85dvh}
+dialog::backdrop{background:#08132291}
+dialog h2{margin-top:17px}
+dialog p,li{font-size:14px;line-height:1.6}
+dialog ul{padding-left:18px}
+#close{font-size:24px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:12px 16px;color:white;border-radius:10px;z-index:12;background:#0b1b32;box-shadow:0 8px 24px #17243b33;max-width:95vw}
+@media(max-width:1120px){
+  .wrap{width:96%}#studio{gap:14px}nav{margin-left:12px}.stats{grid-template-columns:1fr 1fr;row-gap:16px;padding:16px 0}
+  .stats>div:nth-child(3){border:0}#stage{min-height:445px}.right{grid-template-rows:minmax(445px,1fr) auto}
+  .stats>div{padding:0 16px}aside{padding:18px}.amp{right:19px}
+}
+@media(max-width:875px){
+  .bar{gap:8px;height:64px}#guide span{display:none}nav{gap:15px}
+  #studio{display:flex;flex-direction:column}.right{order:-1;gap:12px;display:flex;flex-direction:column}
+  #stage{min-height:0;height:clamp(360px,57vw,470px)}#stage.big{height:auto}
+  .stats{grid-template-columns:repeat(4,1fr);padding:16px 0}.stats>div:nth-child(3){border-left:1px solid var(--line)}
+  #cases{grid-template-columns:repeat(4,1fr)}.tableCard{padding:18px}
+  main{padding:14px 0}.brand{font-size:19px;gap:6px}.brand svg{width:28px}
+}
+@media(max-width:650px){
+  .wrap{width:94%}.bar{height:auto;flex-wrap:wrap;gap:4px;padding-top:9px}
+  nav{order:4;width:100%;height:41px;margin:0;gap:24px}#guide{margin-left:auto}#demo{height:36px;padding:0 11px}
+  .tools{top:10px;left:9px;right:9px;gap:4px}
+  .dock{gap:0;padding:2px}.dock button{width:29px;height:29px}.dock i,.dock svg{width:15px;height:15px}
+  #stage .field select,#stage .amp select{font-size:12px;height:33px;padding:0 20px 0 9px}
+  .field::before{display:none}.select::after{right:10px}
+  #stage{height:clamp(315px,75vw,390px)}#legend{font-size:10.5px;left:12px;bottom:13px;width:48%}
+  #spectrum{height:6px;margin:5px 0}.amp{right:12px;bottom:16px}
+  #story{font-size:12px;left:8px;right:8px;bottom:9px;padding:9px 10px}
+  #story small{font-size:11px;margin-right:6px}
+  .stats{grid-template-columns:1fr 1fr;font-size:12px;row-gap:14px;padding:13px 0}
+  .stats>div:nth-child(3){border:0}.stats>div{padding:0 12px}
+  strong{font-size:21px;margin:3px 0}small,#jump{font-size:11.5px}
+  .tableCard .between{align-items:flex-start;gap:8px}.tableCard h2{font-size:17px}
+  .tableCard p{font-size:12px}.tableCard .border{font-size:12px;padding:0 8px}
+  #cases{grid-template-columns:1fr 1fr}aside{gap:7px}
+}
+@media(max-width:380px){
+  .brand{font-size:17px}.dock button{width:25px}.dock{padding:1px}
+  #stage .field select{max-width:129px;font-size:11px}.stats>div{padding:0 8px}#demo{padding:0 7px}
+  .stats small,#jump{font-size:10px}#guide{padding:0 4px}
+}
+#story{padding-right:40px}
+#endShow{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:28px;width:28px;font-size:21px;color:#fff;padding:0;background:#273f5b}
+#endShow:hover{background:#38587c}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand"><svg width="34" height="36" viewBox="0 0 34 36" aria-hidden="true">
+      <path fill="#132b85" d="M1 23l16 9 16-9v4L17 36 1 27z"/>
+      <path fill="#2560de" d="M1 16l16 9 16-9v4L17 29 1 20z"/>
+      <path fill="#62a7fc" d="M1 10L17 1l16 9-16 10z"/></svg>Strain Studio</div>
+    <nav aria-label="Workspace"><button id="simTab" aria-current="page">Simulator</button>
+      <button id="savedTab">Saved tests <span id="count">0</span></button></nav>
+    <button id="guide" title="Model guide" aria-label="Model guide"><i data-icon="book"></i><span>Model guide</span></button>
+    <button id="demo" class="primary"><i data-icon="play"></i><span>Play demo</span></button>
+  </div>
+</header>
+<main class="wrap">
+  <section id="studio" aria-label="Simulator">
+    <aside class="card">
+      <div class="between"><h1>Test setup</h1><button id="reset"><i data-icon="reset"></i>Reset</button></div>
+      <label for="metal">Material</label>
+      <div class="select metal"><select id="metal"></select></div>
+      <div class="between specs"><span>Modulus <b id="modulus"></b></span><span>Yield <b id="yieldVal"></b></span></div>
+      <h2 id="caseTitle">Load case</h2>
+      <div id="cases" role="group" aria-labelledby="caseTitle">
+        <button data-mode="0"><i data-icon="pull"></i>Tension</button>
+        <button data-mode="1"><i data-icon="shear"></i>Shear</button>
+        <button data-mode="2"><i data-icon="bend"></i>Bending</button>
+        <button data-mode="3"><i data-icon="both"></i>Biaxial</button>
+      </div>
+      <div class="between force"><label id="loadLabel" for="load">Applied force</label>
+        <div class="box"><input id="number" inputmode="decimal" type="number" min="0" step="any" aria-label="Applied force in kN"><span id="unit">kN</span></div>
+      </div>
+      <input id="load" type="range" min="0" max="100" step="0.1" value="42">
+      <div class="between specs"><span>0</span><span id="limit"></span></div>
+      <hr>
+      <div class="between"><h2 id="cutLabel">Cutout</h2>
+        <div id="shapes" role="group" aria-labelledby="cutLabel">
+          <button data-cut="0" title="Round hole" aria-label="Round hole"><i data-icon="circle"></i></button>
+          <button data-cut="1" title="Horizontal ellipse" aria-label="Horizontal ellipse"><i data-icon="wide"></i></button>
+          <button data-cut="2" title="Vertical ellipse" aria-label="Vertical ellipse"><i data-icon="tall"></i></button>
+        </div>
+      </div>
+      <div class="between length"><label id="holeLabel" for="diam">Hole diameter</label><output id="size" for="diam"></output></div>
+      <input id="diam" type="range" min="0" max="48" step="2" value="36">
+      <div class="between length"><label for="thick">Plate thickness</label><output id="width" for="thick"></output></div>
+      <input id="thick" type="range" min="2" max="12" step=".5" value="8">
+      <div class="run"><button class="primary" id="sweep"><i data-icon="play"></i><span>Run load sweep</span></button>
+        <button class="border" id="save" title="Save this test" aria-label="Save this test"><i data-icon="save"></i></button></div>
+    </aside>
+    <div class="right">
+      <div id="stage">
+        <canvas id="plot" tabindex="0" aria-label="Stress field. Drag or use the arrow keys to rotate. Click to probe a point. Use plus and minus to zoom."></canvas>
+        <div class="tools">
+          <div class="select field"><select id="field" aria-label="Display field">
+            <option>von Mises stress</option><option>Displacement</option></select></div>
+          <div class="dock">
+            <button id="mesh" title="Element mesh" aria-label="Show element mesh" aria-pressed="false"><i data-icon="mesh"></i></button>
+            <button id="vectors" title="Force arrows" aria-label="Show load directions" aria-pressed="true"><i data-icon="both"></i></button>
+            <button id="top" title="Top view" aria-label="Top view"><i data-icon="box"></i></button>
+            <button id="home" title="Reset view" aria-label="Reset view"><i data-icon="reset"></i></button>
+            <button id="expand" title="Expand view" aria-label="Expand view"><i data-icon="expand"></i></button>
+          </div>
+        </div>
+        <div id="legend"><div class="between"><b id="key">Stress · MPa</b><b id="keyMax">Yield</b></div><div id="spectrum"></div><div class="between" id="ticks"></div></div>
+        <div class="select amp"><select id="amp" aria-label="Displayed deformation scale">
+          <option value="1">True scale</option><option value="25" selected>Deform 25×</option>
+          <option value="75">Deform 75×</option><option value="150">Deform 150×</option>
+        </select></div>
+        <div id="story" hidden><button type="button" id="endShow" aria-label="Stop playback" title="Stop playback">×</button><small id="step"></small><span id="caption" aria-live="off"></span><div id="progress"></div></div>
+      </div>
+      <section class="card stats" aria-label="Simulation results">
+        <div>Peak stress<strong><span id="peak"></span> <em>MPa</em></strong><small id="gain"></small></div>
+        <div>Yield utilization<strong><span id="percent"></span><em>%</em></strong><small id="grade"></small></div>
+        <div>Max displacement<strong><span id="disp"></span> <em>mm</em></strong><small id="ampNote"></small></div>
+        <div><span id="firstLabel">First yield load</span><strong><span id="first"></span> <em id="firstUnit"></em></strong><button id="jump"><i data-icon="target"></i>Set to first yield</button></div>
+      </section>
+    </div>
+    <section class="card tableCard">
+      <div class="between"><div><h2>Material comparison</h2><p id="summary"></p></div><button id="export" class="border"><i data-icon="csv"></i>Export CSV</button></div>
+      <div class="scroll"><table aria-label="Compare five metals under this load">
+        <thead><tr><th>Material</th><th>Mass</th><th>Peak stress</th><th>Displacement</th><th id="firstHead">First yield load</th><th>Yield utilization</th></tr></thead>
+        <tbody id="comparison"></tbody></table></div>
+    </section>
+  </section>
+  <section id="saved" class="card tableCard" hidden>
+    <div class="between"><div><h1>Saved tests</h1><p id="storage">Stored in this browser. Select a test to reopen it.</p></div><button id="exportSaved" class="border"><i data-icon="csv"></i>Export CSV</button></div>
+    <div class="scroll"><table aria-label="Saved tests"><thead><tr><th>Material</th><th>Load case</th><th>Plate</th><th>Peak stress</th><th>Displacement</th><th>Utilization</th><th>Remove</th></tr></thead>
+      <tbody id="history"></tbody></table></div>
+    <p id="empty">Choose the bookmark beside Run load sweep to save your first experiment.</p>
+  </section>
+  <footer>Educational plane-stress model · Results above first yield are elastic extrapolations. <button id="how">Assumptions and sources</button></footer>
+</main>
+<dialog id="about" aria-labelledby="guideHeading"><div class="between"><h1 id="guideHeading">Model guide</h1><button id="close" aria-label="Close guide">×</button></div>
+<h2>Try a design experiment</h2>
+<p>Use 6061-T6 at 42 kN with an 8 mm plate. Slide the opening to zero for a solid plate. Then try the two 36 × 18 mm ellipses. Same mass, same pull. How does rotating the cutout change where yielding begins?</p>
+<p>Drag to orbit, click or tap the surface to read the nearest node. Click away to return to the peak. Use the arrow keys to orbit and + or − to zoom. The mesh shows the actual elements. Save a case with the bookmark.</p>
+<h2>What the colors mean</h2>
+<p>Stress colors run from zero to the selected metal’s yield stress. Red saturates there. Changing material changes the scale. Displacement colors run from zero to the current maximum. Values in millimetres always show the actual model result. The on-screen deformation multiplier is capped when needed for readability.</p>
+<h2>Loads and assumptions</h2>
+<p>A 160 × 80 mm plate is loaded along its edges. Tension uses the force on a short edge. Shear uses this same edge area with balancing shear on the long edges. Biaxial applies equal normal stress to both axes. Bending applies an in-plane end moment with a linear edge traction. The sweep steps through static solutions to estimated first yield.</p>
+<p id="meshDetails"></p>
+<p>Small-strain, isotropic, linear elasticity. The third dimension illustrates thickness. Rigid translation and rotation are removed for the displacement view. Peak von Mises stress uses averaged corner stresses and depends on mesh resolution. Yield marks the limit of the model. Plasticity, fracture, buckling, fatigue and durability are outside its scope. Do not use for design approval.</p>
+<h2>Reference values</h2>
+<p>Illustrative properties vary with processing, direction and thickness. The table uses modulus (GPa), Poisson ratio, yield stress (MPa) and density (kg/m³) in that order. Select a material name for its reference.</p>
+<ul id="references"></ul>
+<p><a href="https://doc.comsol.com/6.3/doc/com.comsol.help.models.sme.kirsch_plate/kirsch_plate.html" target="_blank" rel="noopener noreferrer">Kirsch plate benchmark</a> · The small circular opening in a very wide plate approaches 3× nominal tension. A larger opening in this finite plate can produce a higher value.</p>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script id="engine">const Lab = (() => {
+  'use strict';
+  // Millimetres, newtons, MPa. Moduli in the material table are in GPa.
+  const L = 160, W = 80;
+  const metals = [
+    {name:'Aluminum 6061-T6', E:68.9, nu:.33, yield:276, rho:2700},
+    {name:'Structural steel A36', E:200, nu:.26, yield:250, rho:7850},
+    {name:'Stainless steel 304', E:193, nu:.29, yield:215, rho:8000},
+    {name:'Aluminum 7075-T6', E:71.7, nu:.33, yield:503, rho:2810},
+    {name:'Titanium Ti-6Al-4V', E:113.8, nu:.342, yield:880, rho:4430}
+  ];
+  const tests = ['Tension','Shear','Bending','Biaxial'];
+  const cuts = ['Round hole','Horizontal ellipse','Vertical ellipse'];
+
+  // A four-node bilinear element grid. Interleave sectors on opposite sides
+  // of the seam so the last sector couples to the first within a narrow band.
+  function mesh(d, shape=0, n=20) {
+    if (!Number.isFinite(d) || d<0 || d>48 || !cuts[shape] || !Number.isInteger(n) || n<8 || n%2 || n>64)
+      throw RangeError('Invalid mesh dimensions');
+    const x=[], y=[], cells=[], rim=[], wall=[];
+    function node(X,Y) { x.push(X); y.push(Y); return x.length-1; }
+    const step=W/n, count=6*n;
+    function corner(k) {
+      if (k<n/2) return [L/2,k*step];
+      if (k<2.5*n) return [L/2-(k-n/2)*step,W/2];
+      if (k<3.5*n) return [-L/2,W/2-(k-2.5*n)*step];
+      if (k<5.5*n) return [-L/2+(k-3.5*n)*step,-W/2];
+      return [L/2,-W/2+(k-5.5*n)*step];
+    }
+    const a=shape===2?d/4:d/2, b=shape===1?d/4:d/2;
+    if (d===0) {
+      for(let i=0;i<=2*n;i++) for(let j=0;j<=n;j++){
+        const p=node(i*step-L/2,j*step-W/2);
+        if (i&&j) cells.push([p-n-2,p-1,p,p-n-1]);
+      }
+      for(let k=0;k<count;k++){
+        const [X,Y]=corner(k);
+        rim.push(Math.round((X+L/2)/step)*(n+1)+Math.round((Y+W/2)/step));
+      }
+    } else {
+      const ray=[];
+      for(let p=0;p<count;p++){
+        const k=(p%2 ? (p+1)/2 : (count-p/2)%count);
+        const [X,Y]=corner(k), angle=k*2*Math.PI/count;
+        const u=a*Math.cos(angle), v=b*Math.sin(angle);
+        ray[k]=x.length;
+        for(let j=0;j<=n;j++){
+          const s=j/n, f=s*(.12+.88*s);
+          node(u+f*(X-u),v+f*(Y-v));
+        }
+      }
+      for(let k=0;k<count;k++){
+        const u=ray[k], v=ray[(k+1)%count];
+        rim.push(u+n); wall.push(u);
+        for(let j=0;j<n;j++) cells.push([u+j,u+j+1,v+j+1,v+j]);
+      }
+    }
+    return {x,y,cells,rim,wall,a,b,area:L*W-Math.PI*a*b};
+  }
+
+  // Integrate balanced tractions for unit gross normal or shear stress.
+  function loads(m,mode) {
+    if (!tests[mode]) throw RangeError('Unknown load case');
+    const {x,y,rim}=m, F=new Float64Array(2*x.length);
+    for(let i=0;i<rim.length;i++){
+      const p=rim[i], q=rim[(i+1)%rim.length];
+      const nx=y[q]-y[p], ny=x[p]-x[q]; // outward normal times edge length
+      for(const j of [p,q]){
+        const Y=(y[j]+y[p]+y[q])/3;
+        F[2*j]+=(mode===1 ? ny : mode===2 ? 2*Y/W*nx : nx)/2;
+        F[2*j+1]+=(mode===1 ? nx : mode===3 ? ny : 0)/2;
+      }
+    }
+    return F;
+  }
+
+  // Jacobian and global derivatives for Q4 shape functions.
+  function gradients(m,c,r,s,gx,gy) {
+    let xr=0, xs=0, yr=0, ys=0;
+    for(let k=0;k<4;k++){
+      const R=k===1||k===2?1:-1, S=k<2?-1:1;
+      const a=gx[k]=R*(1+S*s)/4, b=gy[k]=S*(1+R*r)/4;
+      xr+=a*m.x[c[k]]; xs+=b*m.x[c[k]];
+      yr+=a*m.y[c[k]]; ys+=b*m.y[c[k]];
+    }
+    const det=xr*ys-xs*yr;
+    if(!(det>0)) throw Error('Degenerate plate element');
+    for(let k=0;k<4;k++){
+      const a=gx[k], b=gy[k];
+      gx[k]=(ys*a-yr*b)/det;
+      gy[k]=(xr*b-xs*a)/det;
+    }
+    return det;
+  }
+
+  // Symmetric positive definite lower band, stored from diagonal outwards.
+  function solve(A,w,F){
+    const n=F.length, u=F.slice();
+    for(let i=0;i<n;i++){
+      const a=i*w, lo=Math.max(i-w+1,0);
+      for(let j=lo;j<=i;j++){
+        const off=a+i-j, b=j*w;
+        let s=A[off];
+        for(let k=lo;k<j;k++) s-=A[a+i-k]*A[b+j-k];
+        if(j===i){
+          if(!(s>0)) throw Error('Unstable stiffness matrix');
+          A[a]=Math.sqrt(s);
+        } else {
+          A[off]=s/A[b]; u[i]-=A[off]*u[j];
+        }
+      }
+      u[i]/=A[a];
+    }
+    for(let i=n-1;i>=0;i--){
+      for(let j=i+1;j<Math.min(n,i+w);j++) u[i]-=A[j*w+j-i]*u[j];
+      u[i]/=A[i*w];
+    }
+    return u;
+  }
+
+  // Unit modulus, thickness and nominal stress. Rescale the solution in
+  // metrics() so changing force or thickness never triggers a new solve.
+  function response(m,nu,mode) {
+    if(!(nu>=0 && nu<.5)) throw RangeError('Invalid Poisson ratio');
+    const {x,y,cells,rim}=m, N=x.length, F=loads(m,mode);
+    let w=0;
+    for(const c of cells) w=Math.max(w,2*(Math.max(...c)-Math.min(...c)+1));
+    const A=new Float64Array(w*2*N);
+    const fixed=new Set([2*rim[0],2*rim[0]+1,2*rim[rim.length/2]+1]);
+    const gx=[],gy=[], g=1/Math.sqrt(3), gauss=[-g,g];
+    const D=1/(1-nu*nu), G=.5/(1+nu);
+    for(const c of cells){
+      for(const r of gauss) for(const s of gauss){
+        const det=gradients(m,c,r,s,gx,gy);
+        for(let i=0;i<4;i++) for(let j=0;j<4;j++){
+          const p=c[i]*2, q=c[j]*2;
+          if(p<q) continue;
+          const xx=gx[i]*gx[j], yy=gy[i]*gy[j], xy=gx[i]*gy[j], yx=gy[i]*gx[j];
+          const off=p*w+p-q;
+          A[off]+=det*(D*xx+G*yy);
+          A[off+w+1]+=det*(D*nu*yx+G*xy);
+          A[off+w]+=det*(D*yy+G*xx);
+          if(p>q) A[off-1]+=det*(D*nu*xy+G*yx);
+        }
+      }
+    }
+    for(const i of fixed){
+      for(let j=1;j<w;j++){
+        if(i>=j) A[i*w+j]=0;
+        if(i+j<2*N) A[(i+j)*w+j]=0;
+      }
+      A[i*w]=1; F[i]=0;
+    }
+    const u=solve(A,w,F);
+    // Remove arbitrary rigid translation and spin for a centered display.
+    let X=0,Y=0,spin=0,I=0;
+    for(let i=0;i<N;i++){
+      X+=u[2*i]; Y+=u[2*i+1];
+      spin+=x[i]*u[2*i+1]-y[i]*u[2*i]; I+=x[i]**2+y[i]**2;
+    }
+    let maxU=0, tip=0;
+    const mag=new Float64Array(N);
+    for(let i=0;i<N;i++){
+      u[2*i]+=y[i]*spin/I-X/N; u[2*i+1]-=x[i]*spin/I+Y/N;
+      mag[i]=Math.hypot(u[2*i],u[2*i+1]);
+      if(mag[i]>maxU){maxU=mag[i];tip=i;}
+    }
+    // Average the adjacent element corner stresses before computing von Mises.
+    const [sx,sy,tau,vm,hits]=Array.from({length:5},()=>new Float64Array(N));
+    for(const c of cells) for(let k=0;k<4;k++){
+      gradients(m,c,k===1||k===2?1:-1,k<2?-1:1,gx,gy);
+      let ex=0,ey=0,gamma=0;
+      for(let j=0;j<4;j++){
+        const X=u[2*c[j]], Y=u[2*c[j]+1];
+        ex+=gx[j]*X; ey+=gy[j]*Y; gamma+=gx[j]*Y+gy[j]*X;
+      }
+      const i=c[k]; hits[i]++;
+      sx[i]+=D*(ex+nu*ey); sy[i]+=D*(ey+nu*ex); tau[i]+=G*gamma;
+    }
+    let peak=0,hot=0;
+    for(let i=0;i<N;i++){
+      const a=sx[i]/=hits[i], b=sy[i]/=hits[i], t=tau[i]/=hits[i];
+      vm[i]=Math.sqrt(a*a+b*b-a*b+3*t*t);
+      if(vm[i]>peak+1e-9){peak=vm[i];hot=i;}
+    }
+    return {m,u,sx,sy,tau,vm,hot,peak,mag,maxU,tip};
+  }
+
+  function scale(mode,t){ return mode===2?6000/(W*W*t):1000/(W*t); }
+  function metrics(f,metal,mode,load,t){
+    if(!(t>0) || !Number.isFinite(t) || !Number.isFinite(load) || load<0)
+      throw RangeError('Invalid load or thickness');
+    const q=scale(mode,t), nominal=q*load, strain=nominal/(1000*metal.E);
+    const peak=f.peak*nominal, ratio=peak/metal.yield;
+    return {nominal, strain, peak, ratio, first:metal.yield/(q*f.peak),
+      movement:f.maxU*strain, mass:f.m.area*t*metal.rho/1e6};
+  }
+  return {L,W,metals,tests,cuts,mesh,loads,response,metrics,scale};
+})();
+</script>
+<script id="renderer">const Surface = (() => {
+  'use strict';
+  const palette = [[19,44,151],[29,115,255],[26,189,249],[41,218,190],
+                   [169,227,79],[255,213,67],[255,129,47],[232,48,57]];
+  const ramp=Array.from({length:512},(_,i)=>{
+    const v=i/511*(palette.length-1), j=Math.min(Math.floor(v),palette.length-2);
+    return palette[j].map((c,k)=>Math.round(c+(palette[j+1][k]-c)*(v-j)));
+  });
+
+  // Orthographic projection of both faces of the deformed plane-stress solution.
+  function raster(f,met,r,w,h,view,data){
+    const {x,y,cells,wall,rim}=f.m, N=x.length;
+    const a=Math.cos(view.yaw), b=Math.sin(view.yaw);
+    const c=Math.sin(view.pitch), d=Math.cos(view.pitch);
+    const spanX=160*Math.abs(a)+80*Math.abs(b);
+    const spanY=(160*Math.abs(b)+80*Math.abs(a))*c+r.t*d;
+    const size=Math.min(.78*w/spanX,.67*h/spanY)*view.zoom;
+    const amp=met.movement ? Math.min(view.amp,5/met.movement) : view.amp;
+    function project(X,Y,Z){
+      const A=X*a-Y*b, B=X*b+Y*a;
+      return [w/2+size*A,h*.49-size*(c*B+d*Z),c*Z-d*B];
+    }
+    const pts=[], energy=view.displacement?f.mag:f.vm;
+    const unit=view.displacement ? (met.movement?1/f.maxU:0) : met.nominal/Lab.metals[r.mat].yield;
+    const values=new Float64Array(N);
+    for(let i=0;i<N;i++){
+      const X=x[i]+f.u[2*i]*met.strain*amp, Y=y[i]+f.u[2*i+1]*met.strain*amp;
+      pts[i]=project(X,Y,r.t/2); pts[i+N]=project(X,Y,-r.t/2);
+      values[i]=energy[i]*unit;
+    }
+    const depth=new Float32Array(w*h).fill(-Infinity);
+    const pick=new Int32Array(w*h).fill(-1);
+    function triangle(i,j,k,light){
+      const [ax,ay,az]=pts[i], [bx,by,bz]=pts[j], [cx,cy,cz]=pts[k];
+      const xl=Math.max(0,Math.floor(Math.min(ax,bx,cx))), xr=Math.min(w-1,Math.ceil(Math.max(ax,bx,cx)));
+      const yl=Math.max(0,Math.floor(Math.min(ay,by,cy))), yr=Math.min(h-1,Math.ceil(Math.max(ay,by,cy)));
+      const det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
+      if(Math.abs(det)<1e-10) return;
+      const ia=i%N, ib=j%N, ic=k%N;
+      const l1=Math.abs(det)/(Math.hypot(bx-cx,by-cy)||1);
+      const l3=Math.abs(det)/(Math.hypot(ax-bx,ay-by)||1);
+      const da=(by-cy)/det, db=(cy-ay)/det;
+      for(let y=yl;y<=yr;y++){
+        let A=((by-cy)*(xl+.5-cx)+(cx-bx)*(y+.5-cy))/det;
+        let B=((cy-ay)*(xl+.5-cx)+(ax-cx)*(y+.5-cy))/det;
+        for(let x=xl;x<=xr;x++,A+=da,B+=db){
+          const C=1-A-B;
+          if(A< -1e-6 || B< -1e-6 || C< -1e-6) continue;
+          const z=A*az+B*bz+C*cz, p=y*w+x;
+          if(z<=depth[p]) continue;
+          depth[p]=z;
+          pick[p]=A>=B && A>=C?ia:B>C?ib:ic;
+          const s=values[ia]*A+values[ib]*B+values[ic]*C;
+          const rgb=ramp[Math.max(0,Math.min(511,Math.round(511*s)))];
+          // The shared diagonal is never drawn as an element edge.
+          const edge=Math.min(A*l1,C*l3);
+          const shade=light*(view.mesh && edge<.68?.48:1);
+          const offset=p*4;
+          data[offset]=rgb[0]*shade;
+          data[offset+1]=rgb[1]*shade;
+          data[offset+2]=rgb[2]*shade;
+          data[offset+3]=255;
+        }
+      }
+    }
+    function quad(i,j,k,l,shade) {
+      triangle(i,j,k,shade); triangle(k,l,i,shade);
+    }
+    for(const ring of [rim,wall]) for(let j=0;j<ring.length;j++){
+      const p=ring[j],q=ring[(j+1)%ring.length];
+      const dx=x[p]-x[q],dy=y[p]-y[q];
+      const light=.49+.23*Math.abs((dx*a-dy*b)/Math.hypot(dx,dy));
+      quad(p,q,q+N,p+N,light);
+    }
+    for(const [i,j,k,l] of cells) quad(i,j,k,l,1);
+    const arrows=[];
+    function arrow(X,Y,U,V){
+      const p=project(X,Y,r.t/2), q=project(X+U,Y+V,r.t/2);
+      arrows.push([p,q]);
+    }
+    for(const s of [-1,1]){
+      for(const y of [-25,0,25]){
+        if(r.mode===1) arrow(86*s,y-6*s,0,12*s);
+        else if(r.mode===2){
+          if(y>0) arrow(84*s,y,13*s,0);
+          if(y<0) arrow(97*s,y,-13*s,0);
+        } else arrow(84*s,y,13*s,0);
+      }
+      for(const x of [-49,0,49]){
+        if(r.mode===1) arrow(x-7*s,46*s,14*s,0);
+        if(r.mode===3) arrow(x,44*s,0,13*s);
+      }
+    }
+    return {pts,pick,arrows,amp,project};
+  }
+  return {palette,ramp,raster};
+})();
+</script>
+<script id="app">(function () {
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const {tests,metals,cuts,scale,mesh,response,metrics}=Lab;
+  const symbols={
+    book:'M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20',
+    play:'M6 3L21 12 6 21Z', reset:'M3 4V10H9M3 10A9 9 0 1 1 4 17',
+    pull:'M2 12H22M7 7L2 12 7 17M17 7L22 12 17 17',
+    shear:'M2 8H21L17 4M22 16H3L7 20',bend:'M3 19Q4 4 21 4M16 2L21 4 18 9M1 14L3 19 8 16',
+    both:'M2 12H22M12 2V22M5 9L2 12 5 15M19 9L22 12 19 15M9 5L12 2 15 5M9 19L12 22 15 19',
+    circle:'M20 12A8 8 0 1 0 4 12A8 8 0 1 0 20 12Z',wide:'M22 12A10 5 0 1 0 2 12A10 5 0 1 0 22 12Z',
+    tall:'M17 12A5 10 0 1 0 7 12A5 10 0 1 0 17 12Z',save:'M5 3H19V21L12 16 5 21Z',
+    mesh:'M3 3H21V21H3ZM9 3V21M15 3V21M3 9H21M3 15H21',
+    box:'M12 2L22 7V17L12 22 2 17V7ZM2 7L12 12 22 7M12 12V22',
+    expand:'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15',
+    target:'M20 12A8 8 0 1 0 4 12A8 8 0 1 0 20 12M12 1V7M12 17V23M1 12H7M17 12H23',
+    csv:'M12 3V15M7 10L12 15 17 10M3 15V21H21V15'
+  };
+  document.querySelectorAll('i[data-icon]').forEach(i=>{
+    i.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${symbols[i.dataset.icon]}"/></svg>`;
+  });
+  const sources=['https://asm.matweb.com/search/SpecificMaterial.asp?bassnum=MA6061T6',
+    'https://www.upmet.com/sites/default/files/products/datasheet/a36-datasheet.pdf',
+    'https://asia.matweb.com/search/SpecificMaterial.asp?bassnum=MQ304A',
+    'https://asm.matweb.com/search/SpecificMaterial.asp?bassnum=MA7075T6',
+    'https://asm.matweb.com/search/SpecificMaterial.asp?bassnum=MTP641'];
+  const finishes=['#435772','#34405a','#667591','#76849c','#655e70'].map((c,i)=>
+    `linear-gradient(${132+i*13}deg,${c},#fff 34%,${c} 62%,#eee 90%)`);
+  $('metal').innerHTML=metals.map((m,i)=>`<option value="${i}">${m.name}</option>`).join('');
+  $('references').innerHTML=metals.map((m,i)=>`<li><a href="${sources[i]}" target="_blank" rel="noopener noreferrer">${m.name}</a> · ${m.E}, ${m.nu}, ${m.yield}, ${m.rho}</li>`).join('');
+  $('spectrum').style.background='linear-gradient(to right,'+Surface.palette.map(c=>'rgb('+c+')').join(',')+')';
+  const initial=()=>({mat:0,mode:0,cut:0,d:36,t:8,load:42});
+  const camera=()=>({yaw:.47,pitch:.79,zoom:1,amp:25,mesh:false,vectors:true,displacement:false});
+  const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+  const unit=r=>r.mode===2?'N·m':'kN';
+  const fmt=(n,p=1)=>n.toFixed(p);
+  const opening=r=>r.d===0?'Solid plate':r.cut===0?`Ø${r.d} mm`:`${r.cut===1?r.d:r.d/2} × ${r.cut===1?r.d/2:r.d} mm`;
+  const loadMax=r=>r.mode===2?16000:1000;
+  let s=initial(),v=camera(),probe=-1,frame,anim=null,notice,tableTimer,map=null,geometry=null;
+  const fields=new Map();
+  // Keep only one plate geometry. Material changes with equal Poisson
+  // ratios share the same normalized field. A load sweep reuses it as well.
+  function lookup(r){
+    const key=[r.d,r.cut].join('-');
+    if(key!==geometry){
+      geometry=key;
+      map=mesh(r.d,r.cut);
+      fields.clear();
+    }
+    const nu=metals[r.mat].nu, id=[nu,r.mode].join('-');
+    if(!fields.has(id)) fields.set(id,response(map,nu,r.mode));
+    const f=fields.get(id);
+    return {f,m:metrics(f,metals[r.mat],r.mode,r.load,r.t)};
+  }
+  function toast(str){
+    $('toast').textContent=str; $('toast').hidden=false;
+    clearTimeout(notice); notice=setTimeout(()=>{$('toast').hidden=true;},2800);
+  }
+
+  const canvas=$('plot'), stage=$('stage'), ctx=canvas.getContext('2d');
+  const layer=document.createElement('canvas'), paint=layer.getContext('2d');
+  let bitmap=null, drawTicket=0;
+  function schedule(){
+    if(!drawTicket) drawTicket=requestAnimationFrame(()=>{drawTicket=0;draw();});
+  }
+  function draw(){
+    const w=canvas.clientWidth, h=canvas.clientHeight;
+    if(!w||!h) return;
+    const {f,m}=lookup(s);
+    const px=Math.min(2,window.devicePixelRatio||1);
+    const W=Math.round(w*px),H=Math.round(h*px);
+    if(canvas.width!==W || canvas.height!==H){canvas.width=W;canvas.height=H;}
+    ctx.setTransform(px,0,0,px,0,0);
+    ctx.clearRect(0,0,w,h);
+    const quality=Math.min(px,1.45,Math.sqrt(1250000/(w*h)));
+    const rw=Math.round(w*quality),rh=Math.round(h*quality);
+    if(layer.width!==rw||layer.height!==rh){layer.width=rw;layer.height=rh;}
+    const image=paint.createImageData(rw,rh);
+    bitmap=Surface.raster(f,m,s,rw,rh,v,image.data);
+    paint.putImageData(image,0,0);
+    ctx.save();ctx.shadowColor='#03091799';ctx.shadowBlur=25*px;ctx.shadowOffsetY=16*px;
+    ctx.drawImage(layer,0,0,w,h);ctx.restore();
+    const coords=p=>[p[0]*w/rw,p[1]*h/rh];
+    const line=(x,y,u,t,color,width=1)=>{
+      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,t);ctx.stroke();
+    };
+    if(v.vectors){
+      for(const [start,end] of bitmap.arrows){
+        const [x,y]=coords(start),[u,t]=coords(end), angle=Math.atan2(t-y,u-x);
+        const len=clamp(w*.013,5,12), color='#ddf2ff';
+        ctx.save();ctx.translate(u,t);ctx.rotate(angle);ctx.shadowColor='#8fc5fa';ctx.shadowBlur=7;
+        line(-Math.hypot(u-x,t-y),0,-len*.8,0,color,clamp(w*.0034,1.8,3.6));
+        ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-len,-len*.39);ctx.lineTo(-len*.83,0);
+        ctx.lineTo(-len,len*.39);ctx.closePath();ctx.fill();ctx.restore();
+      }
+    }
+    if(w>720&&!anim){
+      const O=bitmap.project(0,0,0), a=w-45,b=h-43;
+      for(const [xyz,key,col] of [[[1,0,0],'X','#ff8d9b'],[[0,1,0],'Y','#85e9bc'],[[0,0,1],'Z','#79bcfd']]){
+        const q=bitmap.project(...xyz),len=Math.hypot(q[0]-O[0],q[1]-O[1]);
+        if(len<.1) continue;
+        const dx=(q[0]-O[0])/len,dy=(q[1]-O[1])/len;
+        line(a,b,a+dx*18,b+dy*18,col,1.4);ctx.fillStyle=col;ctx.font='600 11px system-ui';
+        ctx.fillText(key,a+dx*26-4,b+dy*26+4);
+      }
+    }
+    const j=probe>=0 && probe<f.m.x.length ? probe : v.displacement?f.tip:f.hot;
+    const [x,y]=coords(bitmap.pts[j]);
+    const msg=(probe>=0?'Probe · ':'')+(v.displacement?fmt(f.mag[j]*m.strain,3)+' mm':fmt(f.vm[j]*m.nominal)+' MPa');
+    ctx.font=w<500?'600 11px system-ui':'600 13px system-ui';
+    const bw=ctx.measureText(msg).width+22,bh=w<500?26:31;
+    const u=clamp(x<w*.64?x+Math.min(48,w*.07):x-bw-35,9,w-bw-9);
+    const t=clamp(y-(w<500?63:88),w<500?54:70,h-98);
+    if(x>=0 && x<w && y>=0 && y<h){
+      line(x,y,u+bw/2,t+bh/2,'white',1.15);
+      ctx.fillStyle='#0d192d';ctx.strokeStyle='#627da1';ctx.lineWidth=1;
+      ctx.beginPath();ctx.roundRect(u,t,bw,bh,7);ctx.fill();ctx.stroke();
+      ctx.fillStyle='white';ctx.fillText(msg,u+11,t+bh/2+4);
+      ctx.beginPath();ctx.arc(x,y,4.6,0,2*Math.PI);ctx.fillStyle=probe<0?'#ef4454':'#2461da';
+      ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=1.7;ctx.stroke();
+    }
+    $('ampNote').textContent=bitmap.amp+1e-5<v.amp ? `View capped at ${fmt(bitmap.amp)}×`:'Actual scale';
+  }
+
+  let drag=null;
+  canvas.onpointerdown=e=>{
+    canvas.setPointerCapture(e.pointerId);
+    drag={x:e.clientX,y:e.clientY,yaw:v.yaw,pitch:v.pitch};
+  };
+  canvas.onpointermove=e=>{
+    if(!drag) return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(Math.hypot(dx,dy)>4) drag.moved=true;
+    if(drag.moved){
+      v.yaw=drag.yaw+dx*.008;v.pitch=clamp(drag.pitch+dy*.009,.21,Math.PI/2);
+      schedule();
+    }
+  };
+  canvas.onpointerup=e=>{
+    if(drag&&!drag.moved&&bitmap){
+      const b=canvas.getBoundingClientRect();
+      const x=Math.floor((e.clientX-b.left)*layer.width/b.width),y=Math.floor((e.clientY-b.top)*layer.height/b.height);
+      const i=bitmap.pick[y*layer.width+x]??-1;
+      probe=probe===i?-1:i;schedule();
+    }
+    drag=null;
+  };
+  canvas.onpointercancel=()=>{drag=null;};
+  canvas.onkeydown=e=>{
+    const keys={ArrowLeft:()=>v.yaw-=.1,ArrowRight:()=>v.yaw+=.1,ArrowUp:()=>v.pitch+=.1,
+      ArrowDown:()=>v.pitch-=.1,'+':()=>v.zoom+=.1,'=':()=>v.zoom+=.1,'-':()=>v.zoom-=.1};
+    if(!Object.hasOwn(keys,e.key)) return;
+    e.preventDefault();keys[e.key]();v.zoom=clamp(v.zoom,.5,1.65);v.pitch=clamp(v.pitch,.21,Math.PI/2);schedule();
+  };
+  function expand(big){
+    stage.classList.toggle('big',big);
+    $('expand').title=big?'Exit expanded view':'Expand view';
+    $('expand').setAttribute('aria-label',$('expand').title);
+    document.body.style.overflow=big?'hidden':'';
+    schedule();
+  }
+  $('expand').onclick=()=>expand(!stage.classList.contains('big'));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){expand(false);stop();}});
+  $('top').onclick=()=>{v.yaw=0;v.pitch=Math.PI/2;v.zoom=1;schedule();};
+  $('home').onclick=()=>{const {yaw,pitch,zoom}=camera();Object.assign(v,{yaw,pitch,zoom});probe=-1;schedule();};
+  for(const id of ['mesh','vectors']) $(id).onclick=()=>{v[id]=!v[id];$(id).setAttribute('aria-pressed',v[id]);schedule();};
+  $('field').onchange=()=>{v.displacement=$('field').selectedIndex===1;probe=-1;sync();};
+  $('amp').onchange=()=>{v.amp=+$('amp').value;schedule();};
+  new ResizeObserver(schedule).observe(stage);
+
+  function bar(ratio){
+    const color=ratio>=1-1e-9?'#da4555':ratio>=.8?'#e99c2d':'#299b87';
+    return `<span class="meter"><span style="width:${Math.min(100,ratio*100)}%;background:${color}"></span></span>${fmt(ratio*100)}%`;
+  }
+  function metalCell(r){
+    return `<td><button data-metal="${r.mat}"><span class="metalDot" style="--finish:${finishes[r.mat]}"></span>${metals[r.mat].name}</button></td>`;
+  }
+  function compare(){
+    clearTimeout(tableTimer);
+    $('comparison').innerHTML=metals.map((_,i)=>{
+      const r={...s,mat:i}, {m}=lookup(r);
+      return `<tr class="${i===s.mat?'active':''}">${metalCell(r)}
+        <td>${fmt(m.mass)} g</td><td>${fmt(m.peak)} MPa</td><td>${fmt(m.movement,3)} mm</td>
+        <td>${fmt(m.first)} ${unit(r)}</td><td>${bar(m.ratio)}</td></tr>`;
+    }).join('');
+  }
+  $('comparison').onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    change({mat:+b.dataset.metal});stage.scrollIntoView({block:'center'});
+  };
+  function setSlider(id,x){
+    const el=$(id);el.value=x;el.style.setProperty('--pos',100*(x-el.min)/(el.max-el.min)+'%');
+  }
+  function sync(lazy=false){
+    const {f,m}=lookup(s),metal=metals[s.mat],bend=s.mode===2;
+    $('metal').value=s.mat;
+    $('metal').parentElement.style.setProperty('--finish',finishes[s.mat]);
+    $('modulus').textContent=metal.E+' GPa';$('yieldVal').textContent=metal.yield+' MPa';
+    document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mode===s.mode));
+    document.querySelectorAll('[data-cut]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.cut===s.cut));
+    $('loadLabel').textContent=['Applied force','Shear force','Bending moment','Short-edge force'][s.mode];
+    $('number').setAttribute('aria-label',$('loadLabel').textContent+' in '+unit(s));
+    $('number').max=loadMax(s);$('number').value=+fmt(s.load,2);
+    $('unit').textContent=$('firstUnit').textContent=unit(s);
+    const normal=bend?1400:100;
+    $('load').max=Math.min(loadMax(s),Math.max(normal,Math.ceil(s.load/normal)*normal));
+    $('load').step=bend?'1':'.1';
+    $('limit').textContent=$('load').max+' '+unit(s);
+    $('holeLabel').textContent=s.cut?'Major axis':'Hole diameter';
+    $('size').textContent=s.d?s.d+' mm':'Solid';
+    $('width').textContent=s.t+' mm';
+    setSlider('load',s.load);setSlider('diam',s.d);setSlider('thick',s.t);
+    $('field').selectedIndex=+v.displacement;$('amp').value=v.amp;
+    for(const id of ['mesh','vectors']) $(id).setAttribute('aria-pressed',v[id]);
+    $('key').textContent=v.displacement?'Displacement · mm':'Stress · MPa';
+    $('keyMax').textContent=v.displacement?'Max':'Yield';
+    $('ticks').innerHTML=[0,1,2,3,4].map(i=>`<span>${i?fmt(i*(v.displacement?m.movement:metal.yield)/4,v.displacement?3:0):0}</span>`).join('');
+    $('peak').textContent=fmt(m.peak);
+    $('gain').textContent=fmt(f.peak,2)+'× nominal '+(s.mode===1?'shear':'stress');
+    $('percent').textContent=fmt(m.ratio*100);
+    $('grade').className=m.ratio>=1-1e-9?'over':m.ratio>=.8?'warn':'';
+    $('grade').textContent=Math.abs(m.ratio-1)<1e-9?'At first yield':m.ratio>1?'Yield exceeded':m.ratio>=.8?'Near yield':'Below yield';
+    $('disp').textContent=fmt(m.movement,3);
+    $('firstLabel').textContent=$('firstHead').textContent=bend?'First yield moment':'First yield load';
+    $('first').textContent=fmt(m.first);
+    $('summary').textContent=`${tests[s.mode]} · ${fmt(s.load)} ${unit(s)} · 160 × 80 × ${s.t} mm · ${opening(s)} · Select a material to inspect it`;
+    $('meshDetails').textContent=`Current mesh uses ${f.m.cells.length.toLocaleString('en-US')} four-node quadrilaterals and ${f.m.x.length.toLocaleString('en-US')} nodes. Each element uses four Gauss points.`;
+    schedule();
+    if(lazy){
+      clearTimeout(tableTimer);tableTimer=setTimeout(compare,160);
+    }else compare();
+  }
+  function change(patch,lazy=false){
+    stop();s={...s,...patch};probe=-1;sync(lazy);
+  }
+  $('metal').onchange=()=>change({mat:+$('metal').value});
+  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+    const mode=+b.dataset.mode;
+    change({mode,load:Math.min(loadMax({mode}),s.load*scale(s.mode,s.t)/scale(mode,s.t))});
+  });
+  document.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>change({cut:+b.dataset.cut,d:s.d||36}));
+  for(const [id,key] of [['load','load'],['diam','d'],['thick','t']]){
+    $(id).oninput=()=>change({[key]:+$(id).value},true);
+    $(id).onchange=compare;
+  }
+  $('number').onchange=()=>{
+    const x=$('number').valueAsNumber;
+    if(Number.isFinite(x)) change({load:clamp(x,0,loadMax(s))});
+    else sync();
+  };
+  $('number').onkeydown=e=>{if(e.key==='Enter') $('number').blur();};
+  $('jump').onclick=()=>change({load:lookup(s).m.first});
+  $('reset').onclick=()=>{v=camera();change(initial());};
+  $('guide').onclick=$('how').onclick=()=>{stop();$('about').showModal();};
+  $('close').onclick=()=>$('about').close();
+  
+  const storageKey='strain-studio:plate-v1';
+  let saved=[];
+  function valid(r){
+    return r && [r.mat,r.mode,r.cut,r.d].every(Number.isInteger) && metals[r.mat] && tests[r.mode] &&
+      cuts[r.cut] && r.d>=0 && r.d<=48 && !(r.d%2) && Number.isFinite(r.t) && r.t>=2 && r.t<=12 &&
+      Number.isFinite(r.load) && r.load>=0 && r.load<=loadMax(r);
+  }
+  try{
+    const list=JSON.parse(localStorage.getItem(storageKey)||'[]');
+    if(Array.isArray(list)) saved=list.filter(valid).slice(0,24);
+  }catch{ $('storage').textContent='Browser storage unavailable. Saved tests last until you close this page.'; }
+  const updateCount=()=>{$('count').textContent=saved.length;};
+  function persist(){
+    updateCount();
+    try{localStorage.setItem(storageKey,JSON.stringify(saved));}
+    catch{$('storage').textContent='Session only. Export your tests before closing this page.';return false;}
+    return true;
+  }
+  function list(){
+    $('empty').hidden=!!saved.length;$('exportSaved').disabled=!saved.length;
+    $('history').innerHTML=saved.map((r,i)=>{
+      const {m}=lookup(r);
+      return `<tr>${metalCell(r)}<td>${tests[r.mode]} · ${fmt(r.load)} ${unit(r)}</td>
+        <td>${opening(r)} · t ${r.t} mm</td><td>${fmt(m.peak)} MPa</td><td>${fmt(m.movement,3)} mm</td>
+        <td>${bar(m.ratio)}</td><td><button aria-label="Delete saved test ${i+1}" data-delete="${i}">×</button></td></tr>`;
+    }).join('');
+  }
+  function tab(history){
+    stop();clearTimeout(tableTimer);expand(false);
+    $('studio').hidden=history;$('saved').hidden=!history;
+    $(history?'simTab':'savedTab').removeAttribute('aria-current');
+    $(history?'savedTab':'simTab').setAttribute('aria-current','page');
+    if(history)list();else sync();
+  }
+  $('savedTab').onclick=()=>tab(true);
+  $('simTab').onclick=()=>tab(false);
+  $('save').onclick=()=>{
+    stop();
+    if(saved.length>=24) return toast('Export or remove a saved test to make room.');
+    saved.unshift({...s});
+    toast(persist()?'Test saved. Open Saved tests to compare.':'Saved for this session. Export CSV to keep a copy.');
+  };
+  $('history').onclick=e=>{
+    const button=e.target.closest('button');
+    if(!button) return;
+    if(button.hasAttribute('data-delete')){saved.splice(+button.dataset.delete,1);persist();list();}
+    else {s={...saved[button.closest('tr').sectionRowIndex]};v=camera();probe=-1;tab(false);}
+  };
+
+  function exportCSV(rows){
+    stop();
+    const csv=['material,case,load,load_unit,length_mm,width_mm,thickness_mm,opening,x_diameter_mm,y_diameter_mm,modulus_GPa,poisson,yield_MPa,density_kg_m3,mass_g,nominal_MPa,elastic_peak_MPa,max_displacement_mm,first_yield_in_load_units,utilization_percent,regime'];
+    for(const r of rows){
+      const {f,m}=lookup(r),metal=metals[r.mat];
+      csv.push([metal.name,tests[r.mode],fmt(r.load,6),unit(r),160,80,r.t,r.d?cuts[r.cut]:'Solid',
+        f.m.a*2,f.m.b*2,metal.E,metal.nu,metal.yield,metal.rho,fmt(m.mass,3),fmt(m.nominal,5),
+        fmt(m.peak,5),fmt(m.movement,8),fmt(m.first,5),fmt(m.ratio*100,4),
+        m.ratio>1+1e-9?'elastic extrapolation':m.ratio>=1-1e-9?'first yield':'elastic'].join(','));
+    }
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([csv.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
+    a.download='strain-studio.csv';document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  }
+  $('export').onclick=()=>exportCSV(metals.map((_,mat)=>({...s,mat})));
+  $('exportSaved').onclick=()=>exportCSV(saved);
+
+  // Each scene is solved with the same model used by the manual controls.
+  // Only the applied force and camera are interpolated between static solves.
+  const scenes=[
+    [0,0,0,'Pull the solid plate to 42 kN. The stress is uniform.'],
+    [36,0,0,'Cut a circular hole. Stress peaks above and below the hole.'],
+    [36,1,0,'Stretch the opening along the pull. Watch the peak drop.'],
+    [36,2,0,'Rotate the same opening 90°. The peak now exceeds yield.'],
+    [36,2,3,'Keep the load and shape. The stronger alloy stays below yield.']
+  ];
+  function stop(){
+    if(!anim) return;
+    cancelAnimationFrame(frame);anim=null;
+    $('story').hidden=true;stage.classList.remove('playing');
+    $('demo').querySelector('span').textContent='Play demo';
+    $('sweep').querySelector('span').textContent='Run load sweep';
+    compare();schedule();
+  }
+  function play(which){
+    if(anim===which){stop();return;}
+    stop();
+    if(!$('saved').hidden)tab(false);
+    const demo=which==='demo';
+    if(demo){v=camera();s=initial();}
+    v.displacement=false;probe=-1;
+    stage.scrollIntoView({block:'center'});
+    anim=which;
+    const target=demo?42:lookup(s).m.first;
+    const duration=demo?22500:6600;
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $(which).querySelector('span').textContent=demo?'Stop demo':'Stop sweep';
+    stage.classList.add('playing');$('story').hidden=false;
+    const start=performance.now();let last=-100;
+    function tick(now){
+      const elapsed=Math.max(0,now-start), t=Math.min(1,elapsed/duration);
+      if(elapsed-last>=(reduced?180:38)||t===1){
+        last=elapsed;
+        const phase=demo?Math.min(4,Math.floor(t*5)):0;
+        const [d,cut,mat,caption]=scenes[phase];
+        if(demo){
+          s={...initial(),d,cut,mat};
+          if(!reduced) v.yaw=.47+Math.sin(2*Math.PI*t)*.25;
+        }
+        const p=Math.min(1,elapsed/(demo?2800:5900));
+        s.load=target*p*p*(3-2*p);
+        $('step').textContent=demo?`${phase+1} / 5`:'Load sweep';
+        $('caption').textContent=demo?caption:`${metals[s.mat].name} · ${fmt(s.load)} / ${fmt(target)} ${unit(s)} · ${fmt(p*p*(3-2*p)*100,0)}% of first yield`;
+        $('progress').style.width=100*t+'%';
+        sync();
+      }
+      if(t===1){stop();return;}
+      frame=requestAnimationFrame(tick);
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  $('endShow').onclick=stop;
+  $('demo').onclick=()=>play('demo');$('sweep').onclick=()=>play('sweep');
+  updateCount();sync();
+})();
+</script>
+</body>
+</html>

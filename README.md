@@ -1,8 +1,20 @@
 # Beam Stress Simulation
 
+Compare stresses in a perforated metal plate in the browser, or run a Python cantilever beam analysis from the command line.
+
+## Strain Studio · Interactive material lab
+
+[![Watch the simulated stress change when a plate opening rotates under the same tensile load](./material-lab/stress-test.gif)](./material-lab/)
+
+[Demo and engineering notes](./material-lab/) · [Single-file simulator](./material-lab/Strain-Studio.html)
+
+Select **Download raw file** on the simulator page, open the HTML in a browser and press **Play demo**. Try five metals under tension, shear, in-plane bending and biaxial loading. The model estimates first yield. Values beyond yield are elastic extrapolations.
+
+## Python cantilever simulation
+
 A small Python CAE-style pipeline for simulating a cantilever beam under a point load.
 
-The project walks through the same stages you would expect in an industrial simulation workflow:
+The Python project walks through the same stages you would expect in an industrial simulation workflow:
 
 1. Parse input parameters from the command line
 2. Generate beam geometry
