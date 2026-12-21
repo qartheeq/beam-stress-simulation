@@ -1,6 +1,14 @@
 # Beam Stress Simulation
 
-Compare stresses in a perforated metal plate in the browser, or run a Python cantilever beam analysis from the command line.
+Explore floating dock hydrostatics, plate stress and cantilever beam analysis.
+
+## Tideway · Floating dock digital twin
+
+[![Tideway dock simulation with ballast controls and draft telemetry](tideway/preview.png)](./tideway/)
+
+[Download the offline demo](https://github.com/qartheeq/beam-stress-simulation/raw/refs/heads/main/tideway/Tideway.html) · [Model, FastAPI service and deployment guide](./tideway/)
+
+Open the saved HTML file in a browser. Move a vessel off-centre, redistribute ballast and investigate a drifting draft gauge. Tideway is a separate marine simulation with its own hydrostatics model.
 
 ## Strain Studio · Interactive material lab
 

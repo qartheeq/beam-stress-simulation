@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Tideway · Floating dock twin</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header><strong><svg width="36" height="30" viewBox="0 0 36 30" aria-hidden="true"><path stroke="#65efd1" stroke-width="3.5" fill="none" d="M1 12 11 3 23 12 34 3 M1 20 11 11 23 20 34 11 M1 28 11 19 23 28 34 19"/></svg>Tideway</strong><span>Marine simulation lab</span><a href="/docs">API docs</a></header>
+<main>
+<div class="heading"><h1>Floating dock <span>/</span> FD–01</h1>
+<div><button id="export">Export CSV</button> <button id="balance">Auto-level</button></div></div>
+<div class="layout">
+<form id="controls">
+<h2>Load case <button type="reset">Reset</button></h2>
+<label>Scenario<select id="scenario">
+<option>Off-centre docking</option><option>Heavy lift</option><option>Ballast shortage</option><option>Empty dock</option><option disabled>Custom</option>
+</select></label>
+<div id="ranges"></div>
+<label>Water density<select id="density"><option value="1.025">Seawater · 1,025 kg/m³</option><option value="1">Fresh water · 1,000 kg/m³</option></select></label>
+<h2 class="divider">Ballast tanks <span id="sum"></span></h2>
+<div id="tanks"></div>
+<p>Auto-level redistributes the available ballast over six simulated seconds. Each tank holds up to 600 t.</p>
+</form>
+<section>
+<div class="viewport">
+<h2>Dock twin <small id="status" role="status">Connecting</small></h2>
+<svg id="dock" viewBox="0 0 800 355" role="img" aria-label="Floating dock with vessel and four corner draft measurements"></svg>
+<div class="legend"><div>Corner drafts · m</div><label><input id="tilt" type="checkbox" checked> 2× tilt</label><button id="view">Plan view</button></div>
+<div id="annotation" role="status"></div>
+</div>
+<div class="stats">
+<div>Mean draft<b id="draft"></b></div><div>Heel<b id="heel"></b></div><div>Trim<b id="trim"></b></div><div>Min. freeboard<b id="free"></b></div>
+</div>
+<div class="history">
+<h2>Forward port gauge <select id="mode" aria-label="Gauge source"><option value="demo">Simulated</option><option value="drift">Sensor drift</option><option value="external">External API</option></select></h2>
+<div class="caption"><span id="predicted"></span><em id="observed"></em><span id="error"></span></div>
+<svg id="chart" viewBox="0 0 800 134" role="img" aria-label="Recent model and sensor draft traces in metres"></svg>
+<div class="caption"><span>-30 s</span><span id="source"></span><span>Now</span></div>
+</div>
+</section>
+</div>
+<footer>Educational hydrostatics only · Idealized box pontoon · No operational guidance or physical pump control</footer>
+</main>
+</body></html>

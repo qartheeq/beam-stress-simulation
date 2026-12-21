@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>Tideway · Floating dock twin</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#2a3849;--muted:#9aadc3;--mint:#63ebce;--panel:#111c2a}
+body{margin:0;background:#09111d;color:#f3f7ff;font:14px system-ui,Arial,sans-serif}
+main,header{width:min(1280px,94%);margin:auto}
+header,header strong,.heading,h2,.caption,.legend,.legend div,.stats{display:flex;align-items:center;gap:12px}
+header{padding:18px 0;border-bottom:1px solid var(--line)}
+strong{font-size:21px;letter-spacing:-.8px}
+header span{border-left:1px solid var(--line);padding-left:16px}
+a,small{color:var(--mint);text-decoration:none;margin-left:auto}
+.heading,.legend,.caption{justify-content:space-between}
+h1{font-size:26px;font-weight:550;letter-spacing:-.7px}
+h1 span{color:#53647c;margin:0 4px}
+button,select{font:inherit;color:inherit;padding:8px 12px;border-radius:7px;border:1px solid #35465a;background:#192637;cursor:pointer}
+button:hover{border-color:var(--mint)}
+button:disabled{opacity:.5;cursor:default}
+#balance{background:var(--mint);color:#062b28;font-weight:650}
+.layout{display:grid;grid-template-columns:282px minmax(0,1fr);gap:18px}
+form,.viewport,.stats,.history{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 21px}
+form{align-self:start}
+h2{font-size:16px;letter-spacing:-.25px;margin:0;font-weight:600}
+h2 button{margin-left:auto;border:none;color:var(--mint);background:none;padding:0}
+label{display:block;color:#c0cddd;font-size:13px}
+form label{margin-top:18px}
+select,input[type=range]{width:100%;margin:7px 0 0;accent-color:var(--mint)}
+select{color:white;padding:9px}
+output{float:right;color:var(--mint);font-variant-numeric:tabular-nums}
+p,footer,header span,.caption,.legend,.stats,h2 span{color:var(--muted);font-size:13px}
+p{line-height:1.7;border-top:1px solid var(--line);padding-top:14px;margin-bottom:0}
+.viewport{background:radial-gradient(ellipse at 50% 55%,#1b3045,transparent 75%),var(--panel)}
+#dock,#chart{display:block;width:100%;max-height:390px}
+small,.caption,.legend{font-size:12px;font-weight:500}
+.legend div{margin-right:auto}
+#annotation{color:#ffbc80;font-size:13px}
+#annotation:not(:empty){margin-top:10px}
+.stats{margin:14px 0;gap:0;padding:16px 0}
+.stats div{width:25%;padding-left:4%;border-right:1px solid var(--line)}
+.stats div:last-child{border:none}
+b{display:block;font:600 clamp(16px,1.8vw,25px) system-ui,Arial,sans-serif;letter-spacing:-.6px;font-variant-numeric:tabular-nums;color:white;margin-top:4px}
+b span{font-size:13px;font-weight:400;color:var(--muted)}
+h2 div{margin-left:auto;font-size:12px;font-weight:500}
+h2 div span{color:var(--mint);margin-right:10px}
+em{font-style:normal;color:#ffb45e}
+footer{padding:20px 0}
+[hidden]{display:none!important}
+@media(max-width:850px){
+.layout{display:flex;flex-direction:column}
+form{order:2;width:100%}
+}
+@media(max-width:580px){
+header span{display:none}
+h1{font-size:18px}
+button{font-size:12px;padding:7px}
+h2{font-size:14px;flex-wrap:wrap;gap:5px}
+.stats{flex-wrap:wrap;row-gap:14px}
+.stats div{width:50%}
+.viewport,.history{padding:12px}
+.legend{gap:6px;flex-wrap:wrap}
+.caption{font-size:11px}
+#chart{min-height:90px}
+}
+.divider{border-top:1px solid var(--line);padding-top:14px;margin-top:16px}
+#sum,#mode{margin-left:auto}
+#mode{width:auto;margin-top:0;font-size:13px}
+.history .caption{margin-top:7px}
+#predicted{color:var(--mint)}
+#tanks label{margin-top:11px}
+#controls label{margin-top:13px}
+#controls p{font-size:12px;line-height:1.5}
+#dock{background:radial-gradient(ellipse,#14526770,transparent 72%)}
+#tilt{vertical-align:middle;accent-color:var(--mint)}
+@media(max-width:580px){
+h1{font-size:16px}
+.heading{gap:2px;margin:6px 0}
+#mode{font-size:12px;padding:5px}
+#dock{margin:10px 0}
+.caption{gap:3px;flex-wrap:wrap}
+}
+header strong svg{margin-right:7px}
+header span{margin-left:10px}
+.layout{grid-column-gap:18px}
+h2 span{padding-left:6px}
+input[type=range]{-webkit-appearance:none;appearance:none;background:#30455c;border-radius:4px;height:5px;margin:14px 0 6px;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--mint);border-radius:50%;border:2px solid #142133;box-shadow:0 0 0 1px #63ebce66}
+input[type=range]::-moz-range-thumb{background:var(--mint);border-radius:50%;border:none}
+.legend label{margin-right:10px}
+@media(max-width:850px){section,form{width:100%;min-width:0}form{margin-top:10px}}
+</style>
+<script type="module">// Browser-only implementation for the downloadable edition. See test_parity.mjs.
+const corners=[[1,-1],[1,1],[-1,-1],[-1,1]];
+const sum = values=>values.reduce((a,b)=>a+b,0);
+
+function allocate(c){
+  const mean=sum(c.tanks)/4;
+  function candidate(f){
+    const b=corners.map(([x,y])=>mean-f*c.vessel_t*(x*c.forward_m/96+y*c.starboard_m/40));
+    const lo=Math.max(-b[0],b[1]-600,b[2]-600,-b[3]);
+    const hi=Math.min(600-b[0],b[1],b[2],600-b[3]);
+    if(lo>hi) return null;
+    const z=Math.min(hi,Math.max(lo,0));
+    return b.map((t,i)=>Math.max(0,Math.min(600,t+[z,-z,-z,z][i])));
+  }
+  if(candidate(1)) return [candidate(1),1];
+  let a=0,b=1;
+  for(let i=0;i<45;i++){
+    const mid=(a+b)/2;
+    if(candidate(mid)) a=mid;
+    else b=mid;
+  }
+  return [candidate(a),a];
+}
+
+export function localFrame(c,elapsed,[target,fraction]){
+  const progress=c.mode==='balance'?Math.min(1,elapsed/6):0;
+  const tanks=c.tanks.map((t,i)=>t+(target[i]-t)*progress);
+  const mass_t=3500+c.vessel_t+sum(tanks);
+  const volume=mass_t/c.density;
+  const draft_m=volume/(72*28);
+  const kg=(10500+c.vessel_t*9+sum(tanks)*1.5)/mass_t;
+  function slope(axis,offset,arm,dimension){
+    const moment=c.vessel_t*offset+sum(tanks.map((t,i)=>arm*t*corners[i][axis]));
+    return moment/(mass_t*(draft_m/2+dimension**2/(12*draft_m)-kg));
+  }
+  const sx=slope(0,c.forward_m,24,72),sy=slope(1,c.starboard_m,10,28);
+  const corner_m=corners.map(([x,y])=>draft_m+36*x*sx+14*y*sy);
+  const freeboard_m=6-Math.max(...corner_m);
+  const warnings=[];
+  if(freeboard_m<=0) warnings.push('Deck edge immersed');
+  if(Math.min(...corner_m)<=0) warnings.push('Bottom emerged');
+  if(Math.max(Math.abs(sx),Math.abs(sy))>.087) warnings.push('Small-angle limit exceeded');
+  const residual_m=(c.mode==='drift'?.35*Math.min(1,elapsed/10):0)+.015*Math.sin(elapsed*2.2);
+  return {tanks,mass_t,draft_m,corner_m,freeboard_m,warnings,fraction,progress,
+    heel_deg:Math.atan(sy)*180/Math.PI,trim_deg:Math.atan(sx)*180/Math.PI,
+    residual_m,gauge_m:corner_m[0]+residual_m,status:'Offline · synthetic gauge',timestamp:Date.now()/1000};
+}
+
+export class LocalStream {
+  constructor(){queueMicrotask(()=>this.onopen());}
+  send(json){
+    const c=JSON.parse(json), start=performance.now(), plan=allocate(c);
+    const tick=()=>this.onmessage({data:JSON.stringify(localFrame(c,(performance.now()-start)/1000,plan))});
+    tick();
+    this.timer=setInterval(tick,125);
+  }
+  close(){clearInterval(this.timer);}
+}
+export {allocate};
+
+// Orthographic projection of a rigid pontoon. Positive X is forward, Y starboard.
+const line = (a,b,stroke='#314254',width=1) =>
+  `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${stroke}" stroke-width="${width}"/>`;
+const label = (x,y,s,fill='#a7bed4') =>
+  `<text x="${x}" y="${y}" fill="${fill}" font-family="monospace" font-size="15">${s}</text>`;
+const face = (points,color,stroke='none') =>
+  `<polygon points="${points.join(' ')}" fill="${color}" stroke="${stroke}"/>`;
+
+export function render(svg, c, state, plan, exaggerate) {
+  const d=state.corner_m;
+  const tilt=exaggerate&&!plan ? 2 : 1;
+  const slopeX=(d[0]-d[2])/72, slopeY=(d[1]-d[0])/28;
+  const project=(x,y,z)=>plan ? [400+8*x,180+8*y] :
+    [400+7.6*x-4.6*y,192+1.55*x+3.2*y-7*z];
+  const p=(x,y,z)=>project(x,y,z-state.draft_m-tilt*(slopeX*x+slopeY*y));
+  let out='';
+  for(let i=-11;i<=11;i++) {
+    out+=line(project(i*6,-90,0),project(i*6,90,0),'#1b3b4c');
+    out+=line(project(-90,i*6,0),project(90,i*6,0),'#1b3b4c');
+  }
+  for(let i=0;i<130;i++){
+    const x=(i*193)%800,y=(i*i*47+53*i)%350;
+    out+=line([x,y],[x+3+i%12,y],'#34576c');
+  }
+  function solid(polygon, bottom, top, roof, side, end) {
+    const upper=polygon.map(([x,y])=>p(x,y,top));
+    const lower=polygon.map(([x,y])=>p(x,y,bottom));
+    if(!plan) polygon.forEach(([x,y],i)=>{
+      const j=(i+1)%polygon.length;
+      const dx=polygon[j][0]-x,dy=polygon[j][1]-y;
+      if(4.6*dy-7.6*dx>0)
+        out+=face([lower[i],lower[j],upper[j],upper[i]],dy>0?end:side);
+    });
+    out+=face(upper,roof,'#294359');
+  }
+  function box(x,y,l,b,z,h,...colors) {
+    solid([[x-l/2,y-b/2],[x+l/2,y-b/2],[x+l/2,y+b/2],[x-l/2,y+b/2]],z,z+h,...colors);
+  }
+  box(0,0,72,28,0,6,'#617f91','#24425b','#37576e');
+  // Clip submerged side panels against the horizontal water surface.
+  if(!plan) {
+    for(const [a,b] of [[[36,-14],[36,14]],[[36,14],[-36,14]]]){
+      out+=face([p(...a,0),p(...b,0),project(...b,0),project(...a,0)],'#12658a');
+      out+=line(project(...a,0),project(...b,0),'#77e5f3',2);
+    }
+  }
+  for(let x=-34;x<=34;x+=2) out+=line(p(x,-12,6),p(x,12,6),'#455f72');
+  for(let y of [-10,10]) out+=line(p(-35,y,6),p(35,y,6),'#ffc164',2);
+  for(let x=-30;x<=30;x+=5) box(x,0,1,15,6,.6,'#a3b5bb','#374e60','#5c7281');
+  function wing(y) {
+    box(0,y,72,2,6,3,'#bbcbd1','#38556b','#67839a');
+    for(let x=-34;x<36;x+=4) box(x,y,1,2,9,.45,'#ffbe58','#ac7135','#996033');
+    for(let x of [-24,24]){
+      const i=(x<0?2:0)+(y>0?1:0);
+      box(x,y,17,1.8,9,.6,'#142f45','#112c40','#30495a');
+      const length=state.tanks[i]/600*16;
+      if(length>0) box(x-8+length/2,y,length,1.4,9.6,.15,'#60f5d4','#37a693','#4fcbaf');
+    }
+  }
+  wing(-13);
+  if(c.vessel_t>0) {
+    const X=c.forward_m,Y=c.starboard_m;
+    const hull=[[-22,-5],[13,-5],[19,-3],[22,0],[19,3],[13,5],[-22,5]]
+      .map(([x,y])=>[x+X,y+Y]);
+    solid(hull,6.6,8,'#a44b30','#c74726','#fa7240');
+    solid(hull,8,11,'#d6e2e4','#132c41','#21435c');
+    const deck=(x,y,...args)=>box(X+x,Y+y,...args);
+    for(let x of [-3,4,11]){
+      for(let y of [-2,2]) {
+        deck(x,y,6.6,3.6,11,2.5,y<0?'#ffd082':'#ff9654',y<0?'#ce883c':'#cc572e','#ed7540');
+        for(let k=-2;k<=2;k++) out+=line(p(X+x+k,Y+y-1.6,13.5),p(X+x+k,Y+y+1.6,13.5),'#ba6239');
+      }
+    }
+    deck(-13,0,8,8,11,4,'#f4fbff','#abc2cd','#d8e9ef');
+    deck(-13,0,8.6,9,15,1.6,'#def5ff','#214861','#276583');
+    deck(-13,0,9,9.4,16.6,.5,'#fff','#dce5e4','#b3c3c6');
+    deck(-16,0,.5,.5,17,4,'white','white','white');
+    deck(-16,0,.5,3,20,.3,'white','white','white');
+    deck(-19,0,2,3,11,6,'#162d43','#ff7445','#c94b24');
+  }
+  wing(13);
+  const tags=plan?[[620,40],[620,335],[90,40],[90,335]]:[[668,105],[585,338],[62,34],[28,212]];
+  [[36,-14],[36,14],[-36,-14],[-36,14]].forEach(([x,y],i)=>{
+    const [a,b]=tags[i],point=p(x,y,9);
+    out+=line(point,[a+42,b-6],'#9bd7dc');
+    out+=`<circle cx="${point[0]}" cy="${point[1]}" r="4" fill="#63ebce"/>
+      <rect x="${a-7}" y="${b-18}" width="102" height="26" rx="5" fill="#081725"/>`;
+    out+=label(a,b,['FP','FS','AP','AS'][i]+' '+d[i].toFixed(2),d[i]>=6?'#ffa572':'#b1fff0');
+  });
+  out+=label(665,22,'FWD →','#acc7d5');
+  svg.innerHTML=out;
+}
+export function plot(svg, rows) {
+  const range = rows.flatMap(r=>[r.corner_m[0],r.gauge_m??r.corner_m[0]]);
+  const low=Math.min(...range)-.08, high=Math.max(...range)+.08;
+  const last=rows.slice(-1)[0].timestamp;
+  const x=r=>790-725*(last-r.timestamp)/30;
+  const y=v=>115-95*(v-low)/(high-low);
+  let out='';
+  for(let i=0;i<=3;i++){
+    const v=low+(high-low)*i/3;
+    out+=line([65,y(v)],[790,y(v)])+label(0,y(v)+5,v.toFixed(2));
+  }
+  for(const [key,c] of [['model','#63ebce'],['gauge_m','#ffb45e']]){
+    if(rows.slice(-1)[0][key]===null) continue;
+    const points=rows.filter(r=>r[key]!==null).map(r=>[x(r),y(r[key])]);
+    out+=`<polyline points="${points.join(' ')}" stroke="${c}" stroke-width="2.6" fill="none"/>
+      <circle cx="790" cy="${points.slice(-1)[0][1]}" r="4" fill="${c}"/>`;
+  }
+  svg.innerHTML=out;
+}
+
+
+
+const $ = id=>document.getElementById(id);
+const presets=[[1800,6,3,300],[2400,-5,-3,320],[2000,8,3,40],[0,0,0,200]];
+const labels=['Vessel mass','Forward offset','Starboard offset','Forward port','Forward starboard','Aft port','Aft starboard'];
+const limits=[[0,2600,50],[-10,10,.5],[-4,4,.5],...Array(4).fill([0,600,'any'])];
+const sliders=labels.map((name,i)=>{
+  const [min,max,step]=limits[i];
+  const label=document.createElement('label');
+  label.innerHTML=`${name}<output></output><input aria-label="${name}" type="range" min="${min}" max="${max}" step="${step}">`;
+  $(i<3?'ranges':'tanks').append(label);
+  return label.querySelector('input');
+});
+function updateLabels(){
+  sliders.forEach((s,i)=>{
+    s.previousElementSibling.value=Number(s.value).toFixed(i===0?0:1)+(i===1||i===2?' m':' t');
+  });
+  $('sum').textContent=sliders.slice(3).reduce((v,s)=>v+Number(s.value),0).toFixed(0)+' t total';
+}
+let socket,config,last,plan=false,rows=[],timer,active=false;
+function preset(){
+  const [mass,x,y,t]=$('scenario').selectedIndex<4?presets[$('scenario').selectedIndex]:presets[0];
+  sliders.forEach((s,i)=>s.value=[mass,x,y,t,t,t,t][i]);
+  connect();
+}
+function draw(){
+  if(last) render($('dock'),config,last,plan,$('tilt').checked);
+}
+function lock(busy){
+  active=busy;
+  [...$('controls').elements,$('mode'),$('balance')].forEach(e=>e.disabled=busy);
+  $('balance').textContent=busy?'Levelling…':'Auto-level';
+  if(!busy) $('balance').disabled=$('mode').value==='external';
+}
+function connect(auto=false){
+  clearTimeout(timer);
+  if(socket) socket.close();
+  const [vessel_t,forward_m,starboard_m,...tanks]=sliders.map(s=>+s.value);
+  config={vessel_t,forward_m,starboard_m,tanks,density:+$('density').value,mode:auto?'balance':$('mode').value};
+  if(auto) $('mode').value='demo';
+  lock(auto);
+  rows=[];
+  last=null;
+  updateLabels();
+  $('export').disabled=true;
+  $('status').textContent='Connecting…';
+  const ws=socket=new LocalStream();
+  ws.onopen=()=>{if(ws===socket) ws.send(JSON.stringify(config));};
+  ws.onclose=e=>{
+    if(ws!==socket) return;
+    lock(false);
+    $('status').textContent=e.code===1008?'Invalid inputs':'Disconnected · retrying';
+    if(e.code!==1008) timer=setTimeout(()=>connect(),2500);
+  };
+  ws.onmessage=e=>{
+    if(ws!==socket) return;
+    const r=last=JSON.parse(e.data);
+    r.model=r.corner_m[0];
+    if(active){
+      r.tanks.forEach((t,i)=>sliders[i+3].value=t);
+      updateLabels();
+      if(r.progress===1){
+        lock(false);
+        $('scenario').selectedIndex=4;
+      }
+    }
+    $('status').textContent=active?'Transferring ballast':r.warnings.length?'Outside model range':
+      Math.max(Math.abs(r.heel_deg),Math.abs(r.trim_deg))<.01?'Level':'Inclined';
+    const notices=r.warnings.slice();
+    if(r.fraction<.99999) notices.push('Tank limits prevent full levelling');
+    if(Math.abs(r.residual_m)>.1) notices.push('Gauge differs by over 10 cm');
+    $('annotation').textContent=notices.join(' · ');
+    $('source').textContent=r.status;
+    $('predicted').textContent='● Model '+r.model.toFixed(3)+' m';
+    $('observed').textContent=r.gauge_m===null?'No reading':'● Gauge '+r.gauge_m.toFixed(3)+' m';
+    $('error').textContent=r.residual_m===null?'':'Δ '+(r.residual_m*100).toFixed(1)+' cm';
+    for(const [id,value,unit] of [['draft',r.draft_m,'m'],['heel',r.heel_deg,'°'],['trim',r.trim_deg,'°'],['free',r.freeboard_m,'m']]){
+      $(id).innerHTML=Number(value.toFixed(2)).toFixed(2)+' <span>'+unit+'</span>';
+    }
+    if(rows.slice(-1)[0]?.timestamp!==r.timestamp) rows.push(r);
+    rows=rows.filter(row=>row.timestamp>=r.timestamp-30).slice(-245);
+    $('export').disabled=false;
+    draw();
+    plot($('chart'),rows);
+  };
+}
+$('controls').onreset=()=>setTimeout(preset,0);
+$('scenario').onchange=preset;
+$('density').onchange=$('mode').onchange=()=>connect();
+sliders.forEach(s=>s.oninput=()=>{
+  $('scenario').selectedIndex=4;
+  updateLabels();
+  clearTimeout(timer);
+  timer=setTimeout(()=>connect(),90);
+});
+$('balance').onclick=()=>connect(true);
+$('tilt').onchange=draw;
+$('view').onclick=()=>{
+  plan=!plan;
+  $('view').textContent=plan?'3D view':'Plan view';
+  $('tilt').disabled=plan;
+  draw();
+};
+$('export').onclick=()=>{
+  const lines=['unix_s,mode,vessel_t,forward_m,starboard_m,density_t_m3,fp_t,fs_t,ap_t,as_t,fp_m,fs_m,ap_m,as_m,heel_deg,trim_deg,min_freeboard_m,gauge_m,residual_m'];
+  for(const r of rows) lines.push([r.timestamp,config.mode,config.vessel_t,config.forward_m,config.starboard_m,config.density,...r.tanks,...r.corner_m,r.heel_deg,r.trim_deg,r.freeboard_m,r.gauge_m,r.residual_m].join(','));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
+  a.download='tideway.csv';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+preset();
+</script>
+</head>
+<body>
+<header><strong><svg width="36" height="30" viewBox="0 0 36 30" aria-hidden="true"><path stroke="#65efd1" stroke-width="3.5" fill="none" d="M1 12 11 3 23 12 34 3 M1 20 11 11 23 20 34 11 M1 28 11 19 23 28 34 19"/></svg>Tideway</strong><span>Marine simulation lab</span><a href="https://github.com/qartheeq/beam-stress-simulation/tree/main/tideway">Project</a></header>
+<main>
+<div class="heading"><h1>Floating dock <span>/</span> FD–01</h1>
+<div><button id="export">Export CSV</button> <button id="balance">Auto-level</button></div></div>
+<div class="layout">
+<form id="controls">
+<h2>Load case <button type="reset">Reset</button></h2>
+<label>Scenario<select id="scenario">
+<option>Off-centre docking</option><option>Heavy lift</option><option>Ballast shortage</option><option>Empty dock</option><option disabled>Custom</option>
+</select></label>
+<div id="ranges"></div>
+<label>Water density<select id="density"><option value="1.025">Seawater · 1,025 kg/m³</option><option value="1">Fresh water · 1,000 kg/m³</option></select></label>
+<h2 class="divider">Ballast tanks <span id="sum"></span></h2>
+<div id="tanks"></div>
+<p>Auto-level redistributes the available ballast over six simulated seconds. Each tank holds up to 600 t.</p>
+</form>
+<section>
+<div class="viewport">
+<h2>Dock twin <small id="status" role="status">Connecting</small></h2>
+<svg id="dock" viewBox="0 0 800 355" role="img" aria-label="Floating dock with vessel and four corner draft measurements"></svg>
+<div class="legend"><div>Corner drafts · m</div><label><input id="tilt" type="checkbox" checked> 2× tilt</label><button id="view">Plan view</button></div>
+<div id="annotation" role="status"></div>
+</div>
+<div class="stats">
+<div>Mean draft<b id="draft"></b></div><div>Heel<b id="heel"></b></div><div>Trim<b id="trim"></b></div><div>Min. freeboard<b id="free"></b></div>
+</div>
+<div class="history">
+<h2>Forward port gauge <select id="mode" aria-label="Gauge source"><option value="demo">Simulated</option><option value="drift">Sensor drift</option></select></h2>
+<div class="caption"><span id="predicted"></span><em id="observed"></em><span id="error"></span></div>
+<svg id="chart" viewBox="0 0 800 134" role="img" aria-label="Recent model and sensor draft traces in metres"></svg>
+<div class="caption"><span>-30 s</span><span id="source"></span><span>Now</span></div>
+</div>
+</section>
+</div>
+<footer>Educational hydrostatics only · Idealized box pontoon · No operational guidance or physical pump control</footer>
+</main>
+</body></html>
